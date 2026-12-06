@@ -37,6 +37,7 @@ provider "aws" {
       Project   = var.project
       ManagedBy = "terraform"
       Repo      = "assistant-data-ia"
+      Owner     = "mouhamad"
     }
   }
 }
