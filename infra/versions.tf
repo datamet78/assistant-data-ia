@@ -12,7 +12,6 @@ terraform {
     aws = {
       source  = "hashicorp/aws"
       version = "~> 6.0"
-      Owner   = "mouhamad"
     }
   }
 
@@ -38,6 +37,7 @@ provider "aws" {
       Project   = var.project
       ManagedBy = "terraform"
       Repo      = "assistant-data-ia"
+      Owner     = "mouhamad"
     }
   }
 }
