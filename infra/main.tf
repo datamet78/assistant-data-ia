@@ -71,6 +71,16 @@ resource "aws_s3_bucket_lifecycle_configuration" "lake" {
       noncurrent_days = 30
     }
   }
+  rule {
+    id     = "purge-resultats-athena"
+    status = "Enabled"
+    filter {
+      prefix = "athena-results/"
+    }
+    expiration {
+      days = 7
+    }
+  }
 }
 
 # --- Politique du bucket : HTTPS obligatoire --------------------------------
