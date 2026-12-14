@@ -1,0 +1,266 @@
+{
+  "Comment": "Pipeline DVF : ingestion, puis reconstruction de silver et gold avec contrôles qualité. Les variables entre accolades sont remplacées par Terraform (templatefile).",
+  "StartAt": "Ingestion",
+  "TimeoutSeconds": 3600,
+  "States": {
+
+    "Ingestion": {
+      "Comment": "Télécharge les nouveaux fichiers DVF en bronze (Lambda dataia-ingestion-dvf).",
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": { "FunctionName": "${fn_ingestion}", "Payload": {} },
+      "ResultSelector": {
+        "downloaded.$": "$.Payload.downloaded",
+        "skipped.$": "$.Payload.skipped"
+      },
+      "ResultPath": "$.ingestion",
+      "Retry": [{
+        "ErrorEquals": ["Lambda.ServiceException", "Lambda.AWSLambdaException", "Lambda.SdkClientException", "Lambda.TooManyRequestsException"],
+        "IntervalSeconds": 10, "MaxAttempts": 2, "BackoffRate": 2
+      }],
+      "Catch": [{ "ErrorEquals": ["States.ALL"], "ResultPath": "$.erreur", "Next": "AlerteErreur" }],
+      "Next": "NouvellesDonnees"
+    },
+
+    "NouvellesDonnees": {
+      "Comment": "Reconstruire seulement si un fichier a été téléchargé, ou si l'exécution est lancée avec {\"forcer\": true}.",
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            { "Variable": "$.forcer", "IsPresent": true },
+            { "Variable": "$.forcer", "BooleanEquals": true }
+          ],
+          "Next": "SilverSupprimerTable"
+        },
+        { "Variable": "$.ingestion.downloaded[0]", "IsPresent": true, "Next": "SilverSupprimerTable" }
+      ],
+      "Default": "RienDeNouveau"
+    },
+
+    "RienDeNouveau": {
+      "Comment": "Cas le plus fréquent : les DVF ne changent que deux fois par an.",
+      "Type": "Succeed"
+    },
+
+    "SilverSupprimerTable": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::athena:startQueryExecution.sync",
+      "Parameters": {
+        "QueryString": "DROP TABLE IF EXISTS ${database}.silver_dvf",
+        "WorkGroup": "${workgroup}",
+        "QueryExecutionContext": { "Database": "${database}" }
+      },
+      "ResultPath": null,
+      "Catch": [{ "ErrorEquals": ["States.ALL"], "ResultPath": "$.erreur", "Next": "AlerteErreur" }],
+      "Next": "SilverViderFichiers"
+    },
+
+    "SilverViderFichiers": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": { "FunctionName": "${fn_nettoyage}", "Payload": { "prefixe": "silver/dvf/" } },
+      "ResultSelector": { "objets_supprimes.$": "$.Payload.objets_supprimes" },
+      "ResultPath": "$.silver_nettoyage",
+      "Catch": [{ "ErrorEquals": ["States.ALL"], "ResultPath": "$.erreur", "Next": "AlerteErreur" }],
+      "Next": "SilverCreer"
+    },
+
+    "SilverCreer": {
+      "Comment": "sql/silver/silver_dvf.sql",
+      "Type": "Task",
+      "Resource": "arn:aws:states:::athena:startQueryExecution.sync",
+      "Parameters": {
+        "QueryString": ${sql_silver},
+        "WorkGroup": "${workgroup}",
+        "QueryExecutionContext": { "Database": "${database}" }
+      },
+      "ResultSelector": { "QueryExecutionId.$": "$.QueryExecution.QueryExecutionId" },
+      "ResultPath": "$.silver_creation",
+      "Catch": [{ "ErrorEquals": ["States.ALL"], "ResultPath": "$.erreur", "Next": "AlerteErreur" }],
+      "Next": "SilverControler"
+    },
+
+    "SilverControler": {
+      "Comment": "sql/controles/controle_silver.sql : 0 ligne = réussi.",
+      "Type": "Task",
+      "Resource": "arn:aws:states:::athena:startQueryExecution.sync",
+      "Parameters": {
+        "QueryString": ${sql_controle_silver},
+        "WorkGroup": "${workgroup}",
+        "QueryExecutionContext": { "Database": "${database}" }
+      },
+      "ResultSelector": { "QueryExecutionId.$": "$.QueryExecution.QueryExecutionId" },
+      "ResultPath": "$.controle",
+      "Catch": [{ "ErrorEquals": ["States.ALL"], "ResultPath": "$.erreur", "Next": "AlerteErreur" }],
+      "Next": "SilverLireControle"
+    },
+
+    "SilverLireControle": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::athena:getQueryResults",
+      "Parameters": { "QueryExecutionId.$": "$.controle.QueryExecutionId", "MaxResults": 20 },
+      "ResultSelector": { "lignes.$": "$.ResultSet.Rows" },
+      "ResultPath": "$.qualite",
+      "Catch": [{ "ErrorEquals": ["States.ALL"], "ResultPath": "$.erreur", "Next": "AlerteErreur" }],
+      "Next": "SilverVerdict"
+    },
+
+    "SilverVerdict": {
+      "Comment": "La ligne 0 est l'en-tête des colonnes : une ligne 1 signifie au moins une anomalie.",
+      "Type": "Choice",
+      "Choices": [{ "Variable": "$.qualite.lignes[1]", "IsPresent": true, "Next": "AlerteQualite" }],
+      "Default": "GoldVentesSupprimerTable"
+    },
+
+    "GoldVentesSupprimerTable": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::athena:startQueryExecution.sync",
+      "Parameters": {
+        "QueryString": "DROP TABLE IF EXISTS ${database}.gold_ventes_logement",
+        "WorkGroup": "${workgroup}",
+        "QueryExecutionContext": { "Database": "${database}" }
+      },
+      "ResultPath": null,
+      "Catch": [{ "ErrorEquals": ["States.ALL"], "ResultPath": "$.erreur", "Next": "AlerteErreur" }],
+      "Next": "GoldVentesViderFichiers"
+    },
+
+    "GoldVentesViderFichiers": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": { "FunctionName": "${fn_nettoyage}", "Payload": { "prefixe": "gold/ventes_logement/" } },
+      "ResultSelector": { "objets_supprimes.$": "$.Payload.objets_supprimes" },
+      "ResultPath": "$.gold_ventes_nettoyage",
+      "Catch": [{ "ErrorEquals": ["States.ALL"], "ResultPath": "$.erreur", "Next": "AlerteErreur" }],
+      "Next": "GoldVentesCreer"
+    },
+
+    "GoldVentesCreer": {
+      "Comment": "sql/gold/gold_ventes_logement.sql",
+      "Type": "Task",
+      "Resource": "arn:aws:states:::athena:startQueryExecution.sync",
+      "Parameters": {
+        "QueryString": ${sql_gold_ventes},
+        "WorkGroup": "${workgroup}",
+        "QueryExecutionContext": { "Database": "${database}" }
+      },
+      "ResultSelector": { "QueryExecutionId.$": "$.QueryExecution.QueryExecutionId" },
+      "ResultPath": "$.gold_ventes_creation",
+      "Catch": [{ "ErrorEquals": ["States.ALL"], "ResultPath": "$.erreur", "Next": "AlerteErreur" }],
+      "Next": "GoldVentesTester"
+    },
+
+    "GoldVentesTester": {
+      "Comment": "sql/controles/test_gold_cas_connus.sql : 0 ligne = réussi.",
+      "Type": "Task",
+      "Resource": "arn:aws:states:::athena:startQueryExecution.sync",
+      "Parameters": {
+        "QueryString": ${sql_test_gold},
+        "WorkGroup": "${workgroup}",
+        "QueryExecutionContext": { "Database": "${database}" }
+      },
+      "ResultSelector": { "QueryExecutionId.$": "$.QueryExecution.QueryExecutionId" },
+      "ResultPath": "$.controle",
+      "Catch": [{ "ErrorEquals": ["States.ALL"], "ResultPath": "$.erreur", "Next": "AlerteErreur" }],
+      "Next": "GoldVentesLireTest"
+    },
+
+    "GoldVentesLireTest": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::athena:getQueryResults",
+      "Parameters": { "QueryExecutionId.$": "$.controle.QueryExecutionId", "MaxResults": 20 },
+      "ResultSelector": { "lignes.$": "$.ResultSet.Rows" },
+      "ResultPath": "$.qualite",
+      "Catch": [{ "ErrorEquals": ["States.ALL"], "ResultPath": "$.erreur", "Next": "AlerteErreur" }],
+      "Next": "GoldVentesVerdict"
+    },
+
+    "GoldVentesVerdict": {
+      "Comment": "Si le test échoue, la table destinée à l'IA (gold_prix_m2_commune) n'est PAS reconstruite.",
+      "Type": "Choice",
+      "Choices": [{ "Variable": "$.qualite.lignes[1]", "IsPresent": true, "Next": "AlerteQualite" }],
+      "Default": "GoldPrixSupprimerTable"
+    },
+
+    "GoldPrixSupprimerTable": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::athena:startQueryExecution.sync",
+      "Parameters": {
+        "QueryString": "DROP TABLE IF EXISTS ${database}.gold_prix_m2_commune",
+        "WorkGroup": "${workgroup}",
+        "QueryExecutionContext": { "Database": "${database}" }
+      },
+      "ResultPath": null,
+      "Catch": [{ "ErrorEquals": ["States.ALL"], "ResultPath": "$.erreur", "Next": "AlerteErreur" }],
+      "Next": "GoldPrixViderFichiers"
+    },
+
+    "GoldPrixViderFichiers": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": { "FunctionName": "${fn_nettoyage}", "Payload": { "prefixe": "gold/prix_m2_commune/" } },
+      "ResultSelector": { "objets_supprimes.$": "$.Payload.objets_supprimes" },
+      "ResultPath": "$.gold_prix_nettoyage",
+      "Catch": [{ "ErrorEquals": ["States.ALL"], "ResultPath": "$.erreur", "Next": "AlerteErreur" }],
+      "Next": "GoldPrixCreer"
+    },
+
+    "GoldPrixCreer": {
+      "Comment": "sql/gold/gold_prix_m2_commune.sql",
+      "Type": "Task",
+      "Resource": "arn:aws:states:::athena:startQueryExecution.sync",
+      "Parameters": {
+        "QueryString": ${sql_gold_prix},
+        "WorkGroup": "${workgroup}",
+        "QueryExecutionContext": { "Database": "${database}" }
+      },
+      "ResultSelector": { "QueryExecutionId.$": "$.QueryExecution.QueryExecutionId" },
+      "ResultPath": "$.gold_prix_creation",
+      "Catch": [{ "ErrorEquals": ["States.ALL"], "ResultPath": "$.erreur", "Next": "AlerteErreur" }],
+      "Next": "Termine"
+    },
+
+    "Termine": {
+      "Type": "Succeed"
+    },
+
+    "AlerteQualite": {
+      "Comment": "Un contrôle qualité a trouvé des anomalies : e-mail, puis arrêt en échec.",
+      "Type": "Task",
+      "Resource": "arn:aws:states:::sns:publish",
+      "Parameters": {
+        "TopicArn": "${topic_arn}",
+        "Subject": "[dataia] Controle qualite en echec",
+        "Message.$": "States.Format('Un controle qualite du pipeline DVF a detecte des anomalies. Les donnees n ont pas ete publiees. Detail : {}', States.JsonToString($.qualite.lignes))"
+      },
+      "ResultPath": null,
+      "Next": "EchecQualite"
+    },
+
+    "EchecQualite": {
+      "Type": "Fail",
+      "Error": "ControleQualiteEnEchec",
+      "Cause": "Un controle qualite a detecte des anomalies (voir l'e-mail d'alerte)."
+    },
+
+    "AlerteErreur": {
+      "Comment": "Une étape a échoué de façon imprévue : e-mail, puis arrêt en échec.",
+      "Type": "Task",
+      "Resource": "arn:aws:states:::sns:publish",
+      "Parameters": {
+        "TopicArn": "${topic_arn}",
+        "Subject": "[dataia] Pipeline DVF en echec",
+        "Message.$": "States.Format('Le pipeline DVF a echoue. Erreur : {}', States.JsonToString($.erreur))"
+      },
+      "ResultPath": null,
+      "Next": "Echec"
+    },
+
+    "Echec": {
+      "Type": "Fail",
+      "Error": "PipelineEnEchec",
+      "Cause": "Une etape du pipeline a echoue (voir l'e-mail d'alerte et l'historique de l'execution)."
+    }
+  }
+}
