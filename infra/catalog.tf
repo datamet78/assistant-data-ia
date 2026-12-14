@@ -171,3 +171,33 @@ output "athena_workgroup" {
   description = "Workgroup Athena à sélectionner dans la console."
   value       = aws_athena_workgroup.analytics.name
 }
+
+# --- 3 bis. Le workgroup des traitements (bronze → silver → gold) ----------------------
+# Les requêtes CREATE TABLE AS SELECT doivent écrire leurs fichiers dans les
+# zones du lake (silver/, gold/), ce que le workgroup "analytics" interdit
+# (emplacement des résultats imposé). Ce workgroup-ci laisse chaque requête
+# choisir son emplacement. Le garde-fou de 1 Go s'applique quand même : la
+# limite de données lues ne dépend pas de "enforce_workgroup_configuration".
+resource "aws_athena_workgroup" "etl" {
+  name          = "${var.project}-etl"
+  description   = "Transformations du data lake (CTAS vers silver et gold)"
+  force_destroy = true
+
+  configuration {
+    enforce_workgroup_configuration    = false
+    bytes_scanned_cutoff_per_query     = 1073741824 # 1 Go, en octets
+    publish_cloudwatch_metrics_enabled = true
+
+    engine_version {
+      selected_engine_version = "Athena engine version 3"
+    }
+
+    # Emplacement par défaut des résultats d'affichage (pas des tables).
+    result_configuration {
+      output_location = "${local.lake_uri}/athena-results/etl/"
+      encryption_configuration {
+        encryption_option = "SSE_S3"
+      }
+    }
+  }
+}
