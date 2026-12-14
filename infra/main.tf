@@ -71,6 +71,21 @@ resource "aws_s3_bucket_lifecycle_configuration" "lake" {
       noncurrent_days = 30
     }
   }
+  rule {
+    id     = "purge-resultats-athena"
+    status = "Enabled"
+    filter {
+      prefix = "athena-results/"
+    }
+    expiration {
+      days = 7
+    }
+    # Bucket versionné : l'expiration ne fait que masquer le fichier ;
+    # on supprime aussi la version masquée le lendemain.
+    noncurrent_version_expiration {
+      noncurrent_days = 1
+    }
+  }
 }
 
 # --- Politique du bucket : HTTPS obligatoire --------------------------------
