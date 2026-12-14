@@ -69,7 +69,7 @@ data "aws_iam_policy_document" "workload_boundary" {
 resource "aws_iam_policy" "workload_boundary" {
   name        = "${var.project}-workload-boundary"
   description = "Plafond des droits des roles de workloads du projet ${var.project}"
-  policy      = data.aws_iam_policy_document.workload_boundary.json
+  policy      = data.aws_iam_policy_document.workload_boundary_complet.json
 }
 
 # =============================================================================
