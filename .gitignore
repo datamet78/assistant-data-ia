@@ -12,6 +12,8 @@ plan.txt
 *.tfvars
 !*.tfvars.example
 backend.hcl
+# Paquets de code des Lambda, fabriqués par Terraform à chaque plan
+build/
 # Le fichier .terraform.lock.hcl, lui, DOIT être commité : il fige les
 # versions exactes des providers pour que le pipeline utilise les mêmes.
 
