@@ -44,6 +44,10 @@ env:
   # Terraform <nom>. Ici : la Région vient de la variable GitHub AWS_REGION,
   # ce qui évite qu'elle diffère entre le pipeline et le code.
   TF_VAR_region: ${{ vars.AWS_REGION }}
+  
+  # Adresse des alertes du pipeline de données (variable Terraform sensible :
+  # elle n'apparaît pas dans les journaux).
+  TF_VAR_alert_email: ${{ vars.ALERT_EMAIL }}
 
 jobs:
   # ===========================================================================

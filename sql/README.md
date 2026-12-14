@@ -20,5 +20,11 @@ comme le reste du code.
   supprimer la table (`DROP TABLE`) ET ses fichiers dans S3
   (`aws s3 rm s3://…/<prefixe>/ --recursive`) : `DROP TABLE` ne supprime que la
   description de la table, pas les fichiers.
-- Ordre d'exécution : `silver/silver_dvf.sql` → `gold/gold_ventes_logement.sql`
-  → `gold/gold_prix_m2_commune.sql`, puis les contrôles.
+- Ordre d'exécution (automatisé par le workflow Step Functions
+  `dataia-pipeline-dvf`, voir `infra/workflow/pipeline_dvf.asl.json`) :
+  `silver/silver_dvf.sql` → `controles/controle_silver.sql` →
+  `gold/gold_ventes_logement.sql` → `controles/test_gold_cas_connus.sql` →
+  `gold/gold_prix_m2_commune.sql`. Un contrôle qui renvoie au moins une ligne
+  arrête le workflow et déclenche une alerte e-mail.
+- **Contrôles** : une requête de contrôle renvoie une ligne par anomalie ;
+  0 ligne = contrôle réussi.
