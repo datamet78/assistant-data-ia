@@ -80,6 +80,11 @@ resource "aws_s3_bucket_lifecycle_configuration" "lake" {
     expiration {
       days = 7
     }
+    # Bucket versionné : l'expiration ne fait que masquer le fichier ;
+    # on supprime aussi la version masquée le lendemain.
+    noncurrent_version_expiration {
+      noncurrent_days = 1
+    }
   }
 }
 
