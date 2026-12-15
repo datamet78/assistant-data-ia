@@ -24,12 +24,23 @@ locals {
 }
 
 # --- 1. Le paquet de code -------------------------------------------------------
-# Un "data source" du provider "archive" : il fabrique un zip du dossier src/
-# (qui contient le paquet Python dataia) au moment du plan.
+# Seulement les modules utiles à l'ingestion et au nettoyage (pas l'assistant) :
+# un changement dans src/dataia/assistant/ ne redéploie plus ces Lambda.
 data "archive_file" "ingestion" {
   type        = "zip"
-  source_dir  = "${path.module}/../src"
   output_path = "${path.module}/build/ingestion.zip"
+
+  dynamic "source" {
+    for_each = setunion(
+      fileset("${path.module}/../src", "dataia/*.py"),
+      fileset("${path.module}/../src", "dataia/ingestion/*.py"),
+      fileset("${path.module}/../src", "dataia/maintenance/*.py"),
+    )
+    content {
+      content  = file("${path.module}/../src/${source.value}")
+      filename = source.value
+    }
+  }
 }
 
 # --- 2. Le rôle IAM de la Lambda ---------------------------------------------------
