@@ -105,8 +105,8 @@ data "aws_iam_policy_document" "assistant_permissions" {
   statement {
     sid       = "ReadGoldFiles"
     actions   = ["s3:GetObject"]
-    resources = ["${aws_s3_bucket.lake.arn}/gold/prix_m2_commune/*"] 
-    }
+    resources = ["${aws_s3_bucket.lake.arn}/gold/prix_m2_commune/*"]
+  }
 
   # Lister gold/ (lecture de la table) et athena-results/ (résultats).
   statement {
