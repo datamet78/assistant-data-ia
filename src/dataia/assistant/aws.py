@@ -16,7 +16,9 @@ from botocore.config import Config
 from dataia.assistant.prompt import prompt_systeme
 
 REGION = os.environ.get("AWS_REGION", "eu-north-1")
-MODELE_PAR_DEFAUT = "eu.amazon.nova-2-lite-v1:0"  # choisi par l'évaluation du 15/12 (95 %)
+# Modèle retenu par l'évaluation du 15/12/2026 (95 %) ; la Lambda reçoit la même
+# valeur de Terraform (variable BEDROCK_MODEL), qui limite aussi son droit d'appel.
+MODELE_PAR_DEFAUT = os.environ.get("BEDROCK_MODEL", "eu.amazon.nova-2-lite-v1:0")
 WORKGROUP = "dataia-analytics"  # lecture seule, résultats imposés, 1 Go max
 
 # Réessais automatiques avec ralentissement progressif : un compte récent a
