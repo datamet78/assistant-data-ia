@@ -1,0 +1,33 @@
+{
+  "date": "20261215-143435",
+  "modele": "eu.amazon.nova-2-lite-v1:0",
+  "prompt_version": "sql-v2",
+  "resume": {
+    "reussis": 1,
+    "total": 1,
+    "par_categorie": {
+      "evolution": {
+        "reussis": 1,
+        "total": 1
+      }
+    },
+    "cout_moyen_dollars": 0.00156332,
+    "latence_mediane_ms": 773
+  },
+  "resultats": [
+    {
+      "id": "Q14",
+      "categorie": "evolution",
+      "question": "Le prix des maisons à Poissy a-t-il baissé entre 2022 et 2024 ?",
+      "reponse_modele": "SELECT nom_commune, annee, type_bien, prix_m2_median, nb_ventes, annee_complete FROM dataia.gold_prix_m2_commune WHERE code_commune = '78498' AND type_bien = 'Maison' AND annee IN (2022, 2024) ORDER BY type_bien, annee LIMIT 50",
+      "tokens_entree": 3672,
+      "tokens_sortie": 77,
+      "latence_ms": 773,
+      "arret": "end_turn",
+      "cout_dollars": 0.00156332,
+      "sql": "SELECT nom_commune, annee, type_bien, prix_m2_median, nb_ventes, annee_complete FROM dataia.gold_prix_m2_commune WHERE code_commune = '78498' AND type_bien = 'Maison' AND annee IN (2022, 2024) ORDER BY type_bien, annee LIMIT 50",
+      "statut": "reussi",
+      "detail": ""
+    }
+  ]
+}
