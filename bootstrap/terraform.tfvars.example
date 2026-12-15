@@ -3,6 +3,6 @@ github_owner    = "datamet78"
 github_repo     = "assistant-data-ia"
 github_owner_id = "12345678"  # voir bootstrap/variables.tf pour les trouver
 github_repo_id  = "987654321"
-alert_email     = "dieneamet@gmail.com"
+alert_email     = "prenom@exemple.fr"
 region     = "eu-north-1"
 budget_usd = 10

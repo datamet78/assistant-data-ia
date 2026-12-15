@@ -13,7 +13,7 @@
 # Sécurité de l'assistant, en quatre couches :
 #   1. le prompt demande un SELECT sur la table gold autorisée ;
 #   2. le code valide le SQL (sql.py) avant toute exécution ;
-#   3. CE RÔLE : 3. CE RÔLE : lecture seule, table gold_prix_m2_commune uniquement,
+#   3. CE RÔLE : lecture seule, table gold_prix_m2_commune uniquement,
 #      un seul workgroup, un seul modèle — même un SQL malveillant qui
 #      passerait la validation ne pourrait rien modifier ni lire ailleurs ;
 #   4. le workgroup dataia-analytics plafonne chaque requête à 1 Go lu.

@@ -9,7 +9,7 @@
 #   4. une planification mensuelle (EventBridge Scheduler).
 # =============================================================================
 
-# Adresse qui reçoit les alertes. Fournie par la variable GitHub ALERT_EMAIL
+# Adresse qui reçoit les alertes. Fournie par le secret GitHub ALERT_EMAIL
 # (TF_VAR_alert_email dans ci.yml). "sensitive" la masque dans les journaux du
 # pipeline : le dépôt est public, ses journaux aussi.
 variable "alert_email" {
