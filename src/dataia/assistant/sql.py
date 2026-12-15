@@ -31,6 +31,9 @@ MOTS_INTERDITS = re.compile(
 # Toute table citée après FROM ou JOIN (une sous-requête « FROM ( » n'est pas
 # capturée, car « ( » n'est pas dans la classe de caractères).
 TABLES_CITEES = re.compile(r"\b(?:FROM|JOIN)\s+([\w.\"`]+)", re.IGNORECASE)
+# Toute mention d'une table du lake ou du catalogue, où qu'elle soit dans la
+# requête : couvre la jointure par virgule, que TABLES_CITEES ne voit pas.
+TABLES_DU_LAKE = re.compile(r"\b(?:bronze|silver|gold)_\w+|\binformation_schema\b", re.IGNORECASE)
 LIMIT_FINAL = re.compile(r"\bLIMIT\s+(\d+)\s*$", re.IGNORECASE)
 # Bloc de code Markdown que certains modèles ajoutent malgré la consigne,
 # parfois suivi d'explications : on ne garde que le contenu du premier bloc.
@@ -85,6 +88,10 @@ def valider(sql: str) -> str:
     autres = tables - {TABLE_AUTORISEE}
     if autres:
         raise SqlRefuse(f"table non autorisée : {', '.join(sorted(autres))}")
+    nom_autorise = TABLE_AUTORISEE.split(".")[-1]
+    mentions = {t.lower() for t in TABLES_DU_LAKE.findall(sql)} - {nom_autorise}
+    if mentions:
+        raise SqlRefuse(f"table non autorisée : {', '.join(sorted(mentions))}")
     limite = LIMIT_FINAL.search(sql)
     if not limite:
         raise SqlRefuse("la requête doit se terminer par LIMIT")

@@ -13,7 +13,7 @@
 # Sécurité de l'assistant, en quatre couches :
 #   1. le prompt demande un SELECT sur la table gold autorisée ;
 #   2. le code valide le SQL (sql.py) avant toute exécution ;
-#   3. CE RÔLE : lecture seule, tables gold_* et préfixe gold/ uniquement,
+#   3. CE RÔLE : 3. CE RÔLE : lecture seule, table gold_prix_m2_commune uniquement,
 #      un seul workgroup, un seul modèle — même un SQL malveillant qui
 #      passerait la validation ne pourrait rien modifier ni lire ailleurs ;
 #   4. le workgroup dataia-analytics plafonne chaque requête à 1 Go lu.
@@ -97,7 +97,7 @@ data "aws_iam_policy_document" "assistant_permissions" {
     resources = [
       "arn:aws:glue:${var.region}:${local.compte}:catalog",
       "arn:aws:glue:${var.region}:${local.compte}:database/${aws_glue_catalog_database.dataia.name}",
-      "arn:aws:glue:${var.region}:${local.compte}:table/${aws_glue_catalog_database.dataia.name}/gold_*",
+      "arn:aws:glue:${var.region}:${local.compte}:table/${aws_glue_catalog_database.dataia.name}/gold_prix_m2_commune",
     ]
   }
 
@@ -105,7 +105,7 @@ data "aws_iam_policy_document" "assistant_permissions" {
   statement {
     sid       = "ReadGoldFiles"
     actions   = ["s3:GetObject"]
-    resources = ["${aws_s3_bucket.lake.arn}/gold/*"]
+    resources = ["${aws_s3_bucket.lake.arn}/gold/prix_m2_commune/*"]
   }
 
   # Lister gold/ (lecture de la table) et athena-results/ (résultats).
@@ -116,7 +116,7 @@ data "aws_iam_policy_document" "assistant_permissions" {
     condition {
       test     = "StringLike"
       variable = "s3:prefix"
-      values   = ["gold/*", "athena-results/*"]
+      values   = ["gold/prix_m2_commune/*", "athena-results/*"]
     }
   }
 

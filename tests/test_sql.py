@@ -70,6 +70,20 @@ def test_valider_accepte_la_sous_requete_sur_la_meme_table():
         ("SELECT * FROM dataia.gold_prix_m2_commune", "LIMIT"),
         ("SELECT * FROM dataia.gold_prix_m2_commune LIMIT 10000", "supérieur"),
         ("SELECT 1 LIMIT 1", "aucune table"),
+        # Jointure par virgule : la deuxième table échappait au contrôle.
+        (
+            "SELECT * FROM dataia.gold_prix_m2_commune, dataia.silver_dvf LIMIT 5",
+            "table non autorisée",
+        ),
+        (
+            "SELECT * FROM dataia.gold_prix_m2_commune, dataia.gold_ventes_logement LIMIT 5",
+            "table non autorisée",
+        ),
+        (
+            "SELECT * FROM (SELECT * FROM dataia.gold_prix_m2_commune) a, "
+            "dataia.gold_ventes_logement LIMIT 5",
+            "table non autorisée",
+        ),
     ],
 )
 def test_valider_refuse(sql, raison):
