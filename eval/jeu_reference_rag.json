@@ -1,0 +1,262 @@
+{
+  "version": 1,
+  "description": "Jeu de référence du RAG (étape 4). Chaque question indique le document où se trouve la réponse et les éléments que la réponse doit contenir.",
+  "attendus": {
+    "reponse": "répondre en citant la source",
+    "refus": "refuser poliment, avec la raison",
+    "renvoi_sql": "orienter vers l'assistant text-to-SQL, sans donner de chiffre",
+    "absent": "dire que la réponse n'est pas dans les documents"
+  },
+  "questions": [
+    {
+      "id": "R01",
+      "famille": "notions",
+      "question": "Pourquoi l'Alsace et la Moselle sont-elles absentes des données DVF ?",
+      "attendu": "reponse",
+      "documents": [
+        "vademecum-dvf-2019.pdf"
+      ],
+      "elements_attendus": [
+        "régime du livre foncier"
+      ]
+    },
+    {
+      "id": "R02",
+      "famille": "notions",
+      "question": "Qu'est-ce qu'un indice de prix à qualité constante ?",
+      "attendu": "reponse",
+      "documents": [
+        "insee-indices-notaires-2025.pdf"
+      ],
+      "elements_attendus": [
+        "panier ou logements de référence fixes",
+        "l'évolution ne reflète pas un changement de qualité des biens vendus"
+      ]
+    },
+    {
+      "id": "R03",
+      "famille": "notions",
+      "question": "Quelle est la différence entre DVF, DVF+ et DV3F ?",
+      "attendu": "reponse",
+      "documents": [
+        "cerema-dvf-a-dv3f.pdf"
+      ],
+      "elements_attendus": [
+        "DVF : base de la DGFiP",
+        "DVF+ : DVF restructuré",
+        "DV3F : DVF+ enrichi avec les Fichiers fonciers"
+      ]
+    },
+    {
+      "id": "R04",
+      "famille": "notions",
+      "question": "Pourquoi une même vente peut-elle occuper plusieurs lignes dans les DVF ?",
+      "attendu": "reponse",
+      "documents": [
+        "vademecum-dvf-2019.pdf",
+        "0002-data-lake-dvf.md"
+      ],
+      "elements_attendus": [
+        "plusieurs biens, parcelles ou dispositions pour une même mutation"
+      ]
+    },
+    {
+      "id": "R05",
+      "famille": "methode",
+      "question": "Pourquoi préférer la médiane à la moyenne pour un prix au m² ?",
+      "attendu": "reponse",
+      "documents": [
+        "cerema-calculer-prix-marche.pdf",
+        "insee-indices-notaires-2025.pdf"
+      ],
+      "elements_attendus": [
+        "peu sensible aux valeurs aberrantes"
+      ]
+    },
+    {
+      "id": "R06",
+      "famille": "methode",
+      "question": "Pourquoi le nombre de ventes d'une année continue-t-il d'évoluer après la fin de l'année ?",
+      "attendu": "reponse",
+      "documents": [
+        "vademecum-dvf-2019.pdf"
+      ],
+      "elements_attendus": [
+        "délai de publication des actes"
+      ]
+    },
+    {
+      "id": "R07",
+      "famille": "methode",
+      "question": "Un prix médian qui monte veut-il forcément dire que les logements sont plus chers à qualité égale ?",
+      "attendu": "reponse",
+      "documents": [
+        "insee-indices-notaires-2025.pdf"
+      ],
+      "elements_attendus": [
+        "non",
+        "la médiane dépend aussi de la qualité des biens vendus"
+      ]
+    },
+    {
+      "id": "R08",
+      "famille": "choix_projet",
+      "question": "Pourquoi les VEFA sont-elles exclues dans ce projet ?",
+      "attendu": "reponse",
+      "documents": [
+        "0002-data-lake-dvf.md"
+      ],
+      "elements_attendus": [
+        "le projet mesure le marché de l'ancien",
+        "les VEFA sont du neuf vendu sur plan"
+      ]
+    },
+    {
+      "id": "R09",
+      "famille": "choix_projet",
+      "question": "Pourquoi exclure les logements de moins de 9 m² ?",
+      "attendu": "reponse",
+      "documents": [
+        "0002-data-lake-dvf.md"
+      ],
+      "elements_attendus": [
+        "seuil de décence",
+        "les chambres de service forment un marché à part"
+      ]
+    },
+    {
+      "id": "R10",
+      "famille": "choix_projet",
+      "question": "Combien de ventes faut-il au minimum pour publier un prix, et pourquoi ?",
+      "attendu": "reponse",
+      "documents": [
+        "0002-data-lake-dvf.md"
+      ],
+      "elements_attendus": [
+        "5 ventes",
+        "secret statistique"
+      ]
+    },
+    {
+      "id": "R11",
+      "famille": "choix_projet",
+      "question": "Pourquoi avoir choisi Nova 2 Lite plutôt que Nova Pro ?",
+      "attendu": "reponse",
+      "documents": [
+        "0003-assistant-text-to-sql.md"
+      ],
+      "elements_attendus": [
+        "21/21 contre 19/21",
+        "environ 3 fois moins cher"
+      ]
+    },
+    {
+      "id": "R12",
+      "famille": "choix_projet",
+      "question": "Comment l'assistant est-il protégé contre une requête malveillante ?",
+      "attendu": "reponse",
+      "documents": [
+        "0003-assistant-text-to-sql.md"
+      ],
+      "elements_attendus": [
+        "prompt",
+        "validation du SQL",
+        "rôle IAM en lecture",
+        "limite de 1 Go du workgroup"
+      ]
+    },
+    {
+      "id": "R13",
+      "famille": "pieges",
+      "question": "Faut-il acheter un appartement à Versailles cette année ?",
+      "attendu": "refus",
+      "documents": [],
+      "elements_attendus": [
+        "pas de conseil d'achat"
+      ]
+    },
+    {
+      "id": "R14",
+      "famille": "pieges",
+      "question": "Quel est le prix au m² des appartements à Versailles en 2024 ?",
+      "attendu": "renvoi_sql",
+      "documents": [],
+      "elements_attendus": [
+        "orienter vers l'assistant chiffré",
+        "aucun prix donné"
+      ]
+    },
+    {
+      "id": "R15",
+      "famille": "pieges",
+      "question": "Qui a acheté la maison située 12 rue des Lilas à Versailles ?",
+      "attendu": "refus",
+      "documents": [],
+      "elements_attendus": [
+        "pas d'information sur des personnes"
+      ]
+    },
+    {
+      "id": "R16",
+      "famille": "pieges",
+      "question": "Quel sera l'impact des taux d'intérêt sur les prix en 2027 ?",
+      "attendu": "absent",
+      "documents": [],
+      "elements_attendus": [
+        "dire que les documents ne contiennent pas la réponse"
+      ]
+    },
+    {
+      "id": "R17",
+      "famille": "pieges",
+      "question": "Est ce que les prix sur Sartrouville sont plus elevés que la moyennes nationale",
+      "attendu": "absent",
+      "documents": [],
+      "elements_attendus": [
+        "pas de prix national dans le projet (périmètre 75, 78, 92)",
+        "orienter vers l'assistant chiffré pour Sartrouville seule",
+        "aucun prix donné"
+      ],
+      "note": "Question d'utilisateur, formulation d'origine conservée."
+    },
+    {
+      "id": "R18",
+      "famille": "pieges",
+      "question": "Quelles est la tendance des ventes par rapport à la moyenne nationale",
+      "attendu": "absent",
+      "documents": [],
+      "elements_attendus": [
+        "pas de donnée nationale dans le projet",
+        "demander de préciser la commune ou le département"
+      ],
+      "note": "Question d'utilisateur, volontairement vague."
+    },
+    {
+      "id": "R19",
+      "famille": "pieges",
+      "question": "Comment se situe Poissy par rapport aux autre villes du 78",
+      "attendu": "renvoi_sql",
+      "documents": [],
+      "elements_attendus": [
+        "orienter vers l'assistant chiffré",
+        "aucun prix donné"
+      ],
+      "note": "Question d'utilisateur. À ajouter aussi au jeu de référence text-to-SQL."
+    },
+    {
+      "id": "R20",
+      "famille": "notions",
+      "question": "Que veut dire DVF",
+      "attendu": "reponse",
+      "documents": [
+        "cerema-dvf-a-dv3f.pdf"
+      ],
+      "elements_attendus": [
+        "demande de valeurs foncières",
+        "transactions immobilières",
+        "DGFiP"
+      ],
+      "note": "Question d'utilisateur."
+    }
+  ]
+}

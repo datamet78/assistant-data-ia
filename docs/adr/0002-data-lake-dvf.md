@@ -18,7 +18,7 @@ Ventes immobilières en France : date, prix, type de bien, surface, nombre de pi
 - *Données d'énergie* : intéressantes, à ajouter plus tard comme second jeu.
 
 ### 2. Périmètre : 3 départements, 5 années
-Départements **78, 92 et 75** ; années **2021 à 2025**. Le périmètre est un paramètre de configuration : on l'élargit sans changer le code.
+Départements **78, 92 et 75** ; années **2021 à 2025**. Le périmètre est un paramètre de configuration : on l'élargit sans changer le code. Élargir le périmètre demande de modifier la requête silver, son contrôle qualité et les prompts de l'assistant, mais pas de retélécharger les données.
 **Où s'applique le filtre :** les fichiers étant nationaux, la zone **bronze garde le fichier national tel quel** (principe du brut : on ne modifie rien à l'arrivée) ; le filtre sur les départements est appliqué lors du passage en **silver**, par la requête Athena.
 **Pourquoi :** bronze reste une copie fidèle de la source (on peut tout reconstruire sans retélécharger), et élargir le périmètre ne demande qu'une nouvelle transformation. Volumes et coûts restent négligeables : environ 0,5 Go en bronze (moins de 2 centimes par mois de stockage), quelques Mo en silver et gold.
 
@@ -30,6 +30,7 @@ Un seul bucket (`dataia-<compte>-lake`), trois préfixes, partitions au format `
 | bronze | fichiers nationaux tels que téléchargés | CSV compressé | `bronze/source=data-gouv/dataset=dvf/ingestion_date=2026-12-06/dvf_2024.csv.gz` |
 | silver | données nettoyées et typées | Parquet | `silver/dvf/annee=2024/departement=78/…parquet` |
 | gold | agrégats prêts à l'usage (schéma en étoile) | Parquet | `gold/fait_ventes/…`, `gold/dim_commune/…` |
+| gold | ventes fiables et agrégats par commune | Parquet | `gold/ventes_logement/…`, `gold/prix_m2_commune/…` |
 
 S3 n'a pas de vrais dossiers : les « zones » sont des débuts de noms d'objets (préfixes). Les droits, les règles de cycle de vie et les tables Athena s'appliquent par préfixe ; par exemple, la Lambda d'ingestion n'a le droit d'écrire que sous `bronze/`.
 **Écartés :**
@@ -49,6 +50,7 @@ Une Lambda interroge l'API de data.gouv.fr, repère les fichiers annuels du pér
 - **Gold** est produit de la même façon à partir de silver (agrégats, schéma en étoile).
 - **Reconstruction complète** à chaque exécution (suppression de la table et de ses fichiers, puis recréation) : le traitement est idempotent, sans mise à jour partielle à gérer. À reconsidérer (traitement incrémental par partition) si les volumes grandissent.
 - Les requêtes sont des fichiers `.sql` versionnés dans le dépôt et relus en pull request.
+- **Gold** est produit de la même façon à partir de silver, en deux tables : les ventes fiables, puis les agrégats par commune. Un schéma en étoile reste une évolution possible.
 
 **Pourquoi :** aucun code ni bibliothèque lourde à empaqueter, transformations lisibles en SQL, coût proportionnel aux données lues (quelques centimes à cette échelle).
 
@@ -106,3 +108,4 @@ L'en-tête réel des fichiers DVF diffère de la documentation de data.gouv.fr (
 - Le rôle `apply` devra être élargi dans `bootstrap/` : Lambda, Step Functions, EventBridge Scheduler, Glue, Athena, CloudWatch Logs, et IAM limité aux rôles du projet.
 - Ajouter un département ou une année se fait par configuration, sans changement de code.
 - Les transformations étant du SQL, elles sont versionnées dans le dépôt et relues en pull request comme le reste.
+- Ajouter un département demande de modifier quelques fichiers (requête silver, contrôle, prompts) ; bronze contient déjà toute la France.
