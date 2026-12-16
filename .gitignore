@@ -27,3 +27,6 @@ __pycache__/
 # --- Divers ------------------------------------------------------------------
 .DS_Store
 .env
+
+# Resultats du RAG : contiennent des extraits de documents de tiers
+eval/resultats_rag/
