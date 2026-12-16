@@ -85,6 +85,8 @@ Les DVF ne contiennent pas de noms, mais décrivent des biens identifiables (adr
 - **Les deux** : limite de 1 Go lu par requête, métriques CloudWatch (coûts séparés par usage).
 **Principe :** séparer les usages plutôt qu'affaiblir un garde-fou.
 
+### 11. Définitions métier (mesurées le 16/12/2026)
+- **Pourquoi les VEFA sont exclues** : ce projet mesure les prix de l'ancien. Une VEFA est un logement neuf vendu sur plan : mélanger neuf et ancien fausserait le prix médian d'une commune.
 ### 11. Définitions métier (mesurées le 14/12/2026)
 - **Marché de l'ancien** : silver ne garde que `nature_mutation = 'Vente'` ; les VEFA (neuf sur plan), échanges, adjudications… sont exclus. Effet mesuré en 2024 : −1,7 % de ventes à Paris, −11 % dans les Yvelines, −14 % dans les Hauts-de-Seine (part du neuf plus forte en banlieue). Les réponses doivent préciser « dans l'ancien ».
 - **Une vente fiable de logement** (gold) : un seul logement distinct (une maison répétée sur plusieurs parcelles compte pour une), un seul prix, une seule commune, surface ≥ 9 m² (seuil de décence ; les chambres de service forment un marché à part), prix au m² entre 500 € (en dessous : viager, démembrement de propriété, cessions symboliques, erreurs — 3 113 cas à Paris) et 50 000 € (au-delà : surfaces mal saisies ; la borne initiale de 30 000 € écartait 621 ventes de luxe parisiennes réelles).
