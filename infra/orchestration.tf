@@ -16,6 +16,11 @@ variable "alert_email" {
   description = "Adresse e-mail des alertes du pipeline."
   type        = string
   sensitive   = true
+
+  validation {
+    condition     = can(regex("^[^@ ]+@[^@ ]+[.][^@ ]+$", var.alert_email))
+    error_message = "alert_email est vide ou invalide : vérifier le secret GitHub ALERT_EMAIL."
+  }
 }
 
 locals {

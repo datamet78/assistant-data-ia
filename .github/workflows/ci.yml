@@ -129,6 +129,7 @@ jobs:
       # (onglet Actions > l'exécution > « Summary »).
       - name: terraform plan
         run: |
+          set -o pipefail
           terraform plan -no-color -out=tfplan | tee plan.txt
           {
             echo "## Terraform plan"
