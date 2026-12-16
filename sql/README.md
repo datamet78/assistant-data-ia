@@ -15,7 +15,7 @@ comme le reste du code.
   (Athena n'exécute qu'une instruction à la fois).
 - **`${lake_bucket}`** remplace le nom du bucket du data lake. L'orchestration
   (étape 2f) le remplacera automatiquement. Pour lancer un fichier à la main
-  dans la console, remplacer `${lake_bucket}` par `dataia-889580843988-lake`.
+  dans la console, remplacer `${lake_bucket}` par `<compte>`.
 - **Reconstruction complète** : avant de relancer un `CREATE TABLE AS SELECT`,
   supprimer la table (`DROP TABLE`) ET ses fichiers dans S3
   (`aws s3 rm s3://…/<prefixe>/ --recursive`) : `DROP TABLE` ne supprime que la
